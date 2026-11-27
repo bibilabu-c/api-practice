@@ -1,0 +1,1 @@
+.api-notice{display:flex;align-items:center;gap:8px;margin:-10px 0 14px;padding:8px 10px;border-radius:7px;font-size:10px}.api-notice i{width:7px;height:7px;border-radius:50%;background:currentColor}.api-notice.connected{background:#eaf6ef;color:#4d8e6d}.api-notice.offline{background:#fff5e5;color:#aa7a35}
