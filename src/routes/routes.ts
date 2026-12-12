@@ -1,4 +1,4 @@
-import { createGuest, getGuestById, checkRoomAvailability, createRoom, getRoomByNumber, updateRoomStatus, getAllGuests, searchGuest, getGuestBooking, getAllRooms, getAllBookings, getEveryRoomBooking, getRoomBooking, getGuestBookingByRoom, getGuestBookingByDate, createBooking, updateBooking, cancelBooking, getBookingById, getBookingByGuest } from "../controller/controller.js";
+import { createGuest, getGuestById, checkRoomAvailability, createRoom, getRoomByNumber, updateRoomStatus, getAllGuests, searchGuest, getGuestBooking, getAllRooms, getAllBookings, getEveryRoomBooking, getRoomBooking, getGuestBookingByRoom, getGuestBookingByDate, createBooking, updateBooking, cancelBooking, getBookingById, getBookingByGuest, checkInBooking, checkOutBooking, getDashboardSummary } from "../controller/controller.js";
 export { guestRouter, roomRouter, bookingRouter };
 const guestRouter = (app: any) => {
     app.post("/guest", createGuest);
@@ -22,6 +22,10 @@ const bookingRouter = (app: any) => {
     app.get("/bookings", getAllBookings);
     app.get("/bookings/room/:roomNumber", getRoomBooking);
     app.get("/bookings/rooms", getEveryRoomBooking);
+    app.patch("/booking/:bookingId/check-in", checkInBooking);
+    app.patch("/booking/:bookingId/check-out", checkOutBooking);
+    app.get("/dashboard/summary", getDashboardSummary);
+
 };
 
 const roomRouter = (app: any) => {

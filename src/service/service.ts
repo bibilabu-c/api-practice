@@ -1,6 +1,6 @@
-import { getGuestById, createGuest, checkroomAvailability, createroom, getroomByNumber, updateroomStatus, getallguests, searchguest, getguestbooking, getallrooms, getallbookings, geteveryroombooking, getroombooking, getguestbookingbyroom, getguestbookingbydate, createbooking, updatebooking, cancelbooking, getbookingbyid, getbookingbyguest } from "../dao/dao.js";
-import type { Booking, GuestBookingRow, Guest, Room, RoomBookingRow } from "../types/types.js";
-export { handleCreateGuest, handleGetGuestById, handleCheckRoomAvailability, handleCreateRoom, handleGetRoomByNumber, handleUpdateRoomStatus, handleGetAllGuests, handleSearchGuest, handleGetGuestBooking, handleGetAllRooms, handleGetAllBookings, handleGetEveryRoomBooking, handleGetRoomBooking, handleGetGuestBookingByRoom, handleGetGuestBookingByDate, handleCreateBooking, handleUpdateBooking, handleCancelBooking, handleGetBookingById, handleGetBookingByGuest };
+import { getGuestById, createGuest, checkroomAvailability, createroom, getroomByNumber, updateroomStatus, getallguests, searchguest, getguestbooking, getallrooms, getallbookings, geteveryroombooking, getroombooking, getguestbookingbyroom, getguestbookingbydate, createbooking, updatebooking, cancelbooking, getbookingbyid, getbookingbyguest, checkinbooking, checkoutbooking, getDashboardSummary } from "../dao/dao.js";
+import type { Booking, DashboardSummary, GuestBookingRow, Guest, Room, RoomBookingRow } from "../types/types.js";
+export { handleCreateGuest, handleGetGuestById, handleCheckRoomAvailability, handleCreateRoom, handleGetRoomByNumber, handleUpdateRoomStatus, handleGetAllGuests, handleSearchGuest, handleGetGuestBooking, handleGetAllRooms, handleGetAllBookings, handleGetEveryRoomBooking, handleGetRoomBooking, handleGetGuestBookingByRoom, handleGetGuestBookingByDate, handleCreateBooking, handleUpdateBooking, handleCancelBooking, handleGetBookingById, handleGetBookingByGuest, handleCheckInBooking, handleCheckOutBooking, handleGetDashboardSummary };
 async function handleCreateGuest(guestName: string, guestContact: string): Promise<Guest | null> {
     try {
         const guest = await createGuest(guestName, guestContact);
@@ -140,8 +140,19 @@ async function handleGetGuestBookingByDate(checkInDate: Date, checkOutDate: Date
 
 
 async function handleCreateBooking(guestId: number, roomNumber: number, checkInDate: Date, checkOutDate: Date): Promise<Booking | null> {
-    return createbooking(guestId, roomNumber, checkInDate, checkOutDate);
+    if (Number.isNaN(checkInDate.getTime()) || Number.isNaN(checkOutDate.getTime()) || checkInDate >= checkOutDate) {
+        return null;
+    }
 
+    const availableRooms = await checkroomAvailability(checkInDate, checkOutDate);
+    const selectedRoomIsAvailable = availableRooms?.some((room) => room.room_number === roomNumber);
+    const guestExists = await getGuestById(guestId);
+
+    if (!selectedRoomIsAvailable || !guestExists) {
+        return null;
+    }
+
+    return createbooking(guestId, roomNumber, checkInDate, checkOutDate);
 }
 
 
@@ -177,6 +188,31 @@ async function handleGetBookingByGuest(guestId: number): Promise<Booking[] | nul
     }
 }
 
+async function handleCheckInBooking(bookingId: number): Promise<Booking | null> {
+    try {
+        const booking = await checkinbooking(bookingId);
+        return booking;
+    } catch (error) {
+        return null;
+    }
+}
+
+async function handleCheckOutBooking(bookingId: number): Promise<Booking | null> {
+    try {
+        const booking = await checkoutbooking(bookingId);
+        return booking;
+    } catch (error) {
+        return null;
+    }
+}
+
+async function handleGetDashboardSummary(date: string): Promise<DashboardSummary | null> {
+    try {
+        return await getDashboardSummary(date);
+    } catch (error) {
+        return null;
+    }
+}
 
 
 

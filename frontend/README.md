@@ -1,8 +1,17 @@
 # Havenstay frontend
 
-Local React + TypeScript + Vite UI for the hotel management learning project. It contains no backend implementation. The Express/PostgreSQL API lives at the repository root.
+React, TypeScript, and Vite frontend for the hotel management MVP. The Express API and PostgreSQL schema are maintained in the repository root.
 
-## Run locally
+## Local development
+
+Start the API from the repository root:
+
+```sh
+npm install
+npm run dev
+```
+
+Start the frontend in a second terminal:
 
 ```sh
 cd frontend
@@ -10,32 +19,19 @@ npm install
 npm run dev
 ```
 
+Vite proxies `/api/*` to `http://localhost:3000/*` during development. The frontend can use a separately hosted API by setting `VITE_API_BASE_URL` to its origin.
+
+## Vercel frontend deployment
+
+Create a Vercel project with `frontend` as its root directory. Use `npm run build` as the build command and `dist` as the output directory. Set `VITE_API_BASE_URL` to the deployed API origin, without a trailing slash. The API can be deployed as a second Vercel project from the same repository, with the repository root as its root directory.
+
+The Express API and PostgreSQL database must also be deployed and reachable. Set the API project's `DATABASE_URL` to the hosted PostgreSQL connection string and `CORS_ORIGIN` to the deployed frontend origin. Keep credentials in hosting environment settings; do not commit them.
+
 ## Structure
 
-- `src/App.tsx` — page layout and mock interactions.
-- `src/data/mockData.ts` — sample rooms, guests and bookings.
-- `src/services/hotelService.ts` — replaceable data access boundary.
-- `src/types.ts` — provisional frontend data shapes.
+- `src/App.tsx` contains the page layout and UI interactions.
+- `src/data/mockData.ts` contains fallback sample data.
+- `src/services/hotelService.ts` contains HTTP requests and API response mapping.
+- `src/types.ts` contains frontend data types.
 
-The Rooms page now reads, creates and updates availability through the current Express API. Vite proxies `/api/*` to `http://localhost:3000/*` during development, so the browser does not need a separate CORS setup. Guest, booking and dashboard data remain mocked. Update `hotelService.ts` to match backend contracts as those modules are completed.
-
-Start both servers in separate terminals:
-
-```sh
-# repository root
-npm run dev
-
-# frontend directory
-npm run dev
-```
-
-## Provisional API operations
-
-See the repository-root [`API_CONTRACT.md`](../API_CONTRACT.md) for the current Rooms request and response shapes.
-
-- **Rooms:** list and filter rooms; get room by ID; create room; update room details or status.
-- **Guests:** list and search guests; get guest details and booking history.
-- **Bookings:** list and filter bookings; get booking details; create booking; cancel booking.
-- **Dashboard (later):** retrieve room totals, occupancy, active bookings, arrivals and departures.
-
-These describe UI needs only. The current Rooms calls use `GET /rooms`, `POST /room`, and `PUT /room/:roomNumber`; the other operations remain provisional. Define actual routes, validation, conflict checks and response formats in the backend.
+See the repository-root [`API_CONTRACT.md`](../API_CONTRACT.md) for the current API endpoints and request/response shapes.

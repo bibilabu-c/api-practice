@@ -1,7 +1,7 @@
 import { } from "../db/pool.js";
-import { handleCreateGuest, handleGetGuestById, handleCheckRoomAvailability, handleCreateRoom, handleGetRoomByNumber, handleUpdateRoomStatus, handleGetAllGuests, handleSearchGuest, handleGetGuestBooking, handleGetAllRooms, handleGetAllBookings, handleGetEveryRoomBooking, handleGetRoomBooking, handleGetGuestBookingByRoom, handleGetGuestBookingByDate, handleCreateBooking, handleUpdateBooking, handleCancelBooking, handleGetBookingById, handleGetBookingByGuest } from "../service/service.js";
+import { handleCreateGuest, handleGetGuestById, handleCheckRoomAvailability, handleCreateRoom, handleGetRoomByNumber, handleUpdateRoomStatus, handleGetAllGuests, handleSearchGuest, handleGetGuestBooking, handleGetAllRooms, handleGetAllBookings, handleGetEveryRoomBooking, handleGetRoomBooking, handleGetGuestBookingByRoom, handleGetGuestBookingByDate, handleCreateBooking, handleUpdateBooking, handleCancelBooking, handleGetBookingById, handleGetBookingByGuest, handleCheckInBooking, handleCheckOutBooking, handleGetDashboardSummary } from "../service/service.js";
 import type { Request, Response } from "express";
-export { createGuest, getGuestById, checkRoomAvailability, createRoom, getRoomByNumber, updateRoomStatus, getAllGuests, searchGuest, getGuestBooking, getAllRooms, getAllBookings, getEveryRoomBooking, getRoomBooking, getGuestBookingByRoom, getGuestBookingByDate, createBooking, updateBooking, cancelBooking, getBookingById, getBookingByGuest };
+export { createGuest, getGuestById, checkRoomAvailability, createRoom, getRoomByNumber, updateRoomStatus, getAllGuests, searchGuest, getGuestBooking, getAllRooms, getAllBookings, getEveryRoomBooking, getRoomBooking, getGuestBookingByRoom, getGuestBookingByDate, createBooking, updateBooking, cancelBooking, getBookingById, getBookingByGuest, checkInBooking, checkOutBooking, getDashboardSummary };
 async function createGuest(req: Request, res: Response): Promise<void> {
     const { guestName, guestContact } = req.body;
     try {
@@ -174,8 +174,20 @@ async function getGuestBookingByDate(req: Request, res: Response): Promise<void>
 
 async function createBooking(req: Request, res: Response): Promise<void> {
     const { guestId, roomNumber, checkInDate, checkOutDate } = req.body;
+    const checkIn = new Date(checkInDate as string);
+    const checkOut = new Date(checkOutDate as string);
+
+    if (Number.isNaN(checkIn.getTime()) || Number.isNaN(checkOut.getTime()) || checkIn >= checkOut) {
+        res.status(400).json({ error: "Check-out date must be after check-in date" });
+        return;
+    }
+
     try {
-        const booking = await handleCreateBooking(guestId, roomNumber, new Date(checkInDate as string), new Date(checkOutDate as string));
+        const booking = await handleCreateBooking(guestId, roomNumber, checkIn, checkOut);
+        if (!booking) {
+            res.status(409).json({ error: "The selected room is unavailable for these dates, or the guest does not exist" });
+            return;
+        }
         res.status(201).json(booking);
     } catch (error) {
         res.status(500).json({ error: "Failed to create booking" });
@@ -228,5 +240,63 @@ async function getBookingByGuest(req: Request, res: Response): Promise<void> {
         res.status(200).json(bookings);
     } catch (error) {
         res.status(500).json({ error: "Failed to retrieve bookings for guest" });
+    }
+}
+
+async function checkInBooking(req: Request, res: Response): Promise<void> {
+    const bookingId = Number(req.params.bookingId);
+    try {
+        const booking = await handleCheckInBooking(bookingId);
+        if (booking) {
+            res.status(200).json(booking);
+        } else {
+            res.status(409).json({ error: "Booking cannot be checked in from its current status" });
+        }
+    } catch (error) {
+        res.status(500).json({ error: "Failed to check in booking" });
+    }
+}
+
+async function checkOutBooking(req: Request, res: Response): Promise<void> {
+    const bookingId = Number(req.params.bookingId);
+    try {
+        const booking = await handleCheckOutBooking(bookingId);
+        if (booking) {
+            res.status(200).json(booking);
+        } else {
+            res.status(409).json({ error: "Booking cannot be checked out from its current status" });
+        }
+    } catch (error) {
+        res.status(500).json({ error: "Failed to check out booking" });
+    }
+}
+
+async function getDashboardSummary(req: Request, res: Response): Promise<void> {
+    const rawDate = req.query.date;
+    if (typeof rawDate !== "string") {
+        res.status(400).json({ error: 'Date query parameter is required' });
+        return;
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+        res.status(400).json({ error: 'Invalid format. Use YYYY-MM-DD' });
+        return;
+    }
+
+    const parsedDate = new Date(`${rawDate}T00:00:00.000Z`);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== rawDate) {
+        res.status(400).json({ error: 'Invalid calendar date' });
+        return;
+    }
+
+    try {
+        const summary = await handleGetDashboardSummary(rawDate);
+        if (!summary) {
+            res.status(500).json({ error: 'Failed to retrieve dashboard summary' });
+            return;
+        }
+        res.status(200).json(summary);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to retrieve dashboard summary' });
     }
 }

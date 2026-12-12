@@ -1,6 +1,6 @@
 import pool from "../db/pool.js";
-import type { Booking, GuestBookingRow, Guest, Room, RoomBookingRow } from "../types/types.js";
-export { getGuestById, createGuest, checkroomAvailability, createroom, getroomByNumber, updateroomStatus, getallguests, searchguest, getguestbooking, getallrooms, getallbookings, geteveryroombooking, getroombooking, getguestbookingbyroom, getguestbookingbydate, createbooking, updatebooking, cancelbooking, getbookingbyid, getbookingbyguest };
+import type { Booking, DashboardReservation, DashboardSummary, GuestBookingRow, Guest, Room, RoomBookingRow } from "../types/types.js";
+export { getGuestById, createGuest, checkroomAvailability, createroom, getroomByNumber, updateroomStatus, getallguests, searchguest, getguestbooking, getallrooms, getallbookings, geteveryroombooking, getroombooking, getguestbookingbyroom, getguestbookingbydate, createbooking, updatebooking, cancelbooking, getbookingbyid, getbookingbyguest, checkinbooking, checkoutbooking, getDashboardSummary };
 async function getGuestById(id: number): Promise<Guest | null> {
     const result = await pool.query<Guest>('SELECT * FROM guest WHERE id = $1', [id]);
     return result.rows[0] || null;
@@ -29,7 +29,7 @@ async function getguestbooking(guestId: number): Promise<GuestBookingRow[] | nul
     return result.rows || null;
 }
 async function checkroomAvailability(checkInDate: Date, checkOutDate: Date): Promise<Room[] | null> {
-    const result = await pool.query<Room>('SELECT r.room_number, r.room_type, r.price, r.is_available FROM room AS r LEFT JOIN reservation AS res ON res.room_number = r.room_number AND res.status = \'confirmed\' AND res.check_in_date < $2 AND res.check_out_date > $1 WHERE res.id IS NULL AND r.is_available = true', [checkInDate, checkOutDate]);
+    const result = await pool.query<Room>('SELECT r.room_number, r.room_type, r.price, r.is_available FROM room AS r LEFT JOIN reservation AS res ON res.room_number = r.room_number AND res.status IN (\'confirmed\', \'checked_in\') AND res.check_in_date < $2 AND res.check_out_date > $1 WHERE res.id IS NULL AND r.is_available = true', [checkInDate, checkOutDate]);
     return result.rows || null;
 }
 
@@ -101,5 +101,58 @@ async function getbookingbyid(bookingId: number): Promise<Booking | null> {
 async function getbookingbyguest(guestId: number): Promise<Booking[] | null> {
     const result = await pool.query<Booking>('SELECT id, guest_id AS "guestId", room_number AS "roomNumber", check_in_date AS "checkInDate", check_out_date AS "checkOutDate", status FROM reservation WHERE guest_id = $1', [guestId]);
     return result.rows || null;
+}
+
+async function checkinbooking(bookingId: number): Promise<Booking | null> {
+    const result = await pool.query<Booking>('UPDATE reservation SET status = \'checked_in\' WHERE id = $1 AND status = \'confirmed\' RETURNING id, guest_id AS "guestId", room_number AS "roomNumber", check_in_date AS "checkInDate", check_out_date AS "checkOutDate", status', [bookingId]);
+    return result.rows[0] || null;
+}
+
+async function checkoutbooking(bookingId: number): Promise<Booking | null> {
+    const result = await pool.query<Booking>('UPDATE reservation SET status = \'checked_out\' WHERE id = $1 AND status = \'checked_in\' RETURNING id, guest_id AS "guestId", room_number AS "roomNumber", check_in_date AS "checkInDate", check_out_date AS "checkOutDate", status', [bookingId]);
+    return result.rows[0] || null;
+}
+
+async function getDashboardSummary(date: string): Promise<DashboardSummary | null> {
+    const countsResult = await pool.query<{ totalRooms: number | string; occupiedRooms: number | string; activeBookings: number | string }>(
+        `SELECT
+            (SELECT COUNT(*) FROM room)::int AS "totalRooms",
+            (SELECT COUNT(DISTINCT room_number) FROM reservation
+                WHERE status = 'checked_in' AND check_in_date <= $1 AND check_out_date > $1)::int AS "occupiedRooms",
+            (SELECT COUNT(*) FROM reservation
+                WHERE status IN ('confirmed', 'checked_in') AND check_in_date <= $1 AND check_out_date > $1)::int AS "activeBookings"`,
+        [date]
+    );
+    const arrivalsResult = await pool.query<DashboardReservation>(
+        `SELECT re.id, re.guest_id AS "guestId", g.name AS "guestName", re.room_number AS "roomNumber",
+            re.check_in_date AS "checkInDate", re.check_out_date AS "checkOutDate", re.status
+         FROM reservation re JOIN guest g ON g.id = re.guest_id
+         WHERE re.check_in_date = $1 AND re.status IN ('confirmed', 'checked_in')
+         ORDER BY re.id`,
+        [date]
+    );
+    const departuresResult = await pool.query<DashboardReservation>(
+        `SELECT re.id, re.guest_id AS "guestId", g.name AS "guestName", re.room_number AS "roomNumber",
+            re.check_in_date AS "checkInDate", re.check_out_date AS "checkOutDate", re.status
+         FROM reservation re JOIN guest g ON g.id = re.guest_id
+         WHERE re.check_out_date = $1 AND re.status IN ('checked_in', 'checked_out')
+         ORDER BY re.id`,
+        [date]
+    );
+
+    const counts = countsResult.rows[0];
+    if (!counts) return null;
+
+    const totalRooms = Number(counts.totalRooms);
+    const occupiedRooms = Number(counts.occupiedRooms);
+    return {
+        date,
+        totalRooms,
+        occupiedRooms,
+        occupancyRate: totalRooms === 0 ? 0 : Math.round((occupiedRooms / totalRooms) * 100),
+        activeBookings: Number(counts.activeBookings),
+        arrivals: arrivalsResult.rows,
+        departures: departuresResult.rows,
+    };
 }
 

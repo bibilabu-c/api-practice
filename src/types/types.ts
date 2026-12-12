@@ -13,7 +13,27 @@ export type Booking = {
     roomNumber: number;
     checkInDate: Date;
     checkOutDate: Date;
-    status: "confirmed" | "cancelled";
+    status: "confirmed" | "checked_in" | "checked_out" | "cancelled";
+};
+
+export type DashboardReservation = {
+    id: number;
+    guestId: number;
+    guestName: string;
+    roomNumber: number;
+    checkInDate: string;
+    checkOutDate: string;
+    status: Booking["status"];
+};
+
+export type DashboardSummary = {
+    date: string;
+    totalRooms: number;
+    occupiedRooms: number;
+    occupancyRate: number;
+    activeBookings: number;
+    arrivals: DashboardReservation[];
+    departures: DashboardReservation[];
 };
 
 export type GuestBookingRow = {

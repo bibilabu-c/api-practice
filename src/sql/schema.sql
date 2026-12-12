@@ -19,10 +19,18 @@ create table if not exists reservation (
     room_number int not null references room(room_number),
     check_in_date date not null,
     check_out_date date not null,
-    status varchar(20) not null default 'confirmed' check (status in ('confirmed', 'cancelled'))
+    status varchar(20) not null default 'confirmed',
+    constraint reservation_status_check check (status in ('confirmed', 'checked_in', 'checked_out', 'cancelled'))
 );
 
 alter table reservation
     add column if not exists status varchar(20) not null default 'confirmed';
+
+alter table reservation
+    drop constraint if exists reservation_status_check;
+
+alter table reservation
+    add constraint reservation_status_check
+    check (status in ('confirmed', 'checked_in', 'checked_out', 'cancelled'));
 
 

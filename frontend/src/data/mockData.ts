@@ -24,8 +24,8 @@ export const guests: Guest[] = [
 export const bookings: Booking[] = [
   { id: 'BK-2084', guest: 'Olivia Chen', room: '201', checkIn: '16 Nov', checkOut: '19 Nov', status: 'Confirmed', total: 1155, arrival: '10:30 am' },
   { id: 'BK-2083', guest: 'James Wilson', room: '104', checkIn: '16 Nov', checkOut: '18 Nov', status: 'Confirmed', total: 490, arrival: '12:00 pm' },
-  { id: 'BK-2082', guest: 'Sofia Martinez', room: '103', checkIn: '15 Nov', checkOut: '20 Nov', status: 'Checked in', total: 1225, arrival: '9:15 am' },
-  { id: 'BK-2081', guest: 'Amara Okafor', room: '105', checkIn: '17 Nov', checkOut: '19 Nov', status: 'Pending', total: 420 },
+  { id: 'BK-2082', guest: 'Sofia Martinez', room: '103', checkIn: '15 Nov', checkOut: '20 Nov', status: 'Confirmed', total: 1225, arrival: '9:15 am' },
+  { id: 'BK-2081', guest: 'Amara Okafor', room: '105', checkIn: '17 Nov', checkOut: '19 Nov', status: 'Confirmed', total: 420 },
   { id: 'BK-2080', guest: 'Noah Thompson', room: '102', checkIn: '18 Nov', checkOut: '21 Nov', status: 'Confirmed', total: 555, arrival: '2:45 pm' },
   { id: 'BK-2079', guest: 'Liam O’Connor', room: '202', checkIn: '16 Nov', checkOut: '17 Nov', status: 'Confirmed', total: 255, arrival: '11:20 am' },
   { id: 'BK-2078', guest: 'Olivia Chen', room: '101', checkIn: '04 Nov', checkOut: '06 Nov', status: 'Cancelled', total: 370 },

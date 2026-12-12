@@ -1,10 +1,11 @@
 import { bookings, guests, rooms } from '../data/mockData'
-import type { Booking, Guest, Room } from '../types'
+import type { Booking, DashboardSummary, Guest, Room } from '../types'
 
 type ApiRoom = { room_number: number; room_type: string; price: number | string; is_available: boolean }
 type ApiGuest = { id: number; name: string; contact: string }
-type ApiBooking = { id: number; guestId: number; roomNumber: number; checkInDate: string; checkOutDate: string; status: 'confirmed' | 'cancelled' }
-const apiBase = '/api'
+type ApiBooking = { id: number; guestId: number; roomNumber: number; checkInDate: string; checkOutDate: string; status: 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' }
+const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim()
+const apiBase = configuredApiBase ? configuredApiBase.replace(/\/+$/, '') : '/api'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${apiBase}${path}`, {
@@ -13,7 +14,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   })
   if (!response.ok) {
     const details = await response.text()
-    throw new Error(details || `API request failed (${response.status})`)
+    let message = details
+    try {
+      const body = JSON.parse(details) as { error?: unknown }
+      if (typeof body.error === 'string') message = body.error
+    } catch {
+      // Keep the raw response body when the API does not return JSON.
+    }
+    throw new Error(message || `API request failed (${response.status})`)
   }
   return response.json() as Promise<T>
 }
@@ -41,7 +49,7 @@ const toBooking = (booking: ApiBooking, guestById: Map<number, Guest>, roomByNum
     id: `BK-${booking.id}`, apiId: booking.id, guestId: String(booking.guestId),
     guest: guestById.get(booking.guestId)?.name ?? `Guest ${booking.guestId}`,
     room: String(booking.roomNumber), checkIn: displayDate(booking.checkInDate), checkOut: displayDate(booking.checkOutDate),
-    status: booking.status === 'cancelled' ? 'Cancelled' : 'Confirmed',
+    status: ({ confirmed: 'Confirmed', checked_in: 'Checked in', checked_out: 'Checked out', cancelled: 'Cancelled' } as const)[booking.status],
     total: room ? room.price * stayNights(booking.checkInDate, booking.checkOutDate) : 0,
   }
 }
@@ -64,6 +72,13 @@ export const hotelService = {
       body: JSON.stringify({ isAvailable }),
     })
     return toRoom(data)
+  },
+  async checkRoomAvailability(checkInDate: string, checkOutDate: string): Promise<Room[]> {
+    const data = await request<ApiRoom[]>('/room/availability', {
+      method: 'POST',
+      body: JSON.stringify({ checkInDate, checkOutDate }),
+    })
+    return data.map(toRoom)
   },
   async listGuests(): Promise<Guest[]> {
     const data = await request<ApiGuest[]>('/guests')
@@ -88,6 +103,15 @@ export const hotelService = {
   },
   async cancelBooking(bookingId: number): Promise<void> {
     await request<ApiBooking>(`/booking/${bookingId}/cancel`, { method: 'PATCH' })
+  },
+  async checkInBooking(bookingId: number): Promise<void> {
+    await request<ApiBooking>(`/booking/${bookingId}/check-in`, { method: 'PATCH' })
+  },
+  async checkOutBooking(bookingId: number): Promise<void> {
+    await request<ApiBooking>(`/booking/${bookingId}/check-out`, { method: 'PATCH' })
+  },
+  async getDashboardSummary(date: string): Promise<DashboardSummary> {
+    return request<DashboardSummary>(`/dashboard/summary?date=${encodeURIComponent(date)}`)
   },
 }
 
