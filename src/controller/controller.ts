@@ -3,9 +3,25 @@ import { handleCreateGuest, handleGetGuestById, handleCheckRoomAvailability, han
 import type { Request, Response } from "express";
 export { createGuest, getGuestById, checkRoomAvailability, createRoom, getRoomByNumber, updateRoomStatus, getAllGuests, searchGuest, getGuestBooking, getAllRooms, getAllBookings, getEveryRoomBooking, getRoomBooking, getGuestBookingByRoom, getGuestBookingByDate, createBooking, updateBooking, cancelBooking, getBookingById, getBookingByGuest, checkInBooking, checkOutBooking, getDashboardSummary };
 async function createGuest(req: Request, res: Response): Promise<void> {
-    const { guestName, guestContact } = req.body;
+    const body = req.body ?? {};
+    const guestName = typeof body.guestName === "string" ? body.guestName.trim() : "";
+    const guestContact = typeof body.guestContact === "string" ? body.guestContact.trim() : "";
+
+    if (!guestName || guestName.length > 100) {
+        res.status(400).json({ error: "Guest name must be between 1 and 100 characters" });
+        return;
+    }
+    if (!guestContact || guestContact.length > 255) {
+        res.status(400).json({ error: "Guest contact must be between 1 and 255 characters" });
+        return;
+    }
+
     try {
         const guest = await handleCreateGuest(guestName, guestContact);
+        if (!guest) {
+            res.status(500).json({ error: "Failed to create guest" });
+            return;
+        }
         res.status(201).json(guest);
     } catch (error) {
         res.status(500).json({ error: "Failed to create guest" });
@@ -37,9 +53,33 @@ async function checkRoomAvailability(req: Request, res: Response): Promise<void>
 }
 
 async function createRoom(req: Request, res: Response): Promise<void> {
-    const { roomNumber, roomType, roomPrice, isAvailable } = req.body;
+    const body = req.body ?? {};
+    const { roomNumber, roomPrice, isAvailable } = body;
+    const roomType = typeof body.roomType === "string" ? body.roomType.trim() : "";
+
+    if (typeof roomNumber !== "number" || !Number.isInteger(roomNumber) || roomNumber <= 0) {
+        res.status(400).json({ error: "Room number must be a positive integer" });
+        return;
+    }
+    if (!roomType || roomType.length > 50) {
+        res.status(400).json({ error: "Room type must be between 1 and 50 characters" });
+        return;
+    }
+    if (typeof roomPrice !== "number" || !Number.isFinite(roomPrice) || roomPrice <= 0) {
+        res.status(400).json({ error: "Room price must be a positive number" });
+        return;
+    }
+    if (typeof isAvailable !== "boolean") {
+        res.status(400).json({ error: "Availability must be a boolean" });
+        return;
+    }
+
     try {
         const room = await handleCreateRoom(roomNumber, roomType, roomPrice, isAvailable);
+        if (!room) {
+            res.status(500).json({ error: "Failed to create room" });
+            return;
+        }
         res.status(201).json(room);
     } catch (error) {
         res.status(500).json({ error: "Failed to create room" });
@@ -87,8 +127,13 @@ async function getAllGuests(req: Request, res: Response): Promise<void> {
 
 async function searchGuest(req: Request, res: Response): Promise<void> {
     const { name, contact } = req.query;
+    if (typeof name !== "string" || name.trim().length > 100 || typeof contact !== "string" || contact.trim().length > 255) {
+        res.status(400).json({ error: "Search name and contact must not exceed their allowed lengths" });
+        return;
+    }
+
     try {
-        const guests = await handleSearchGuest(name as string, contact as string);
+        const guests = await handleSearchGuest(name.trim(), contact.trim());
         res.status(200).json(guests);
     } catch (error) {
         res.status(500).json({ error: "Failed to search guests" });

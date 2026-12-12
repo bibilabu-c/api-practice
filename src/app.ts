@@ -25,6 +25,23 @@ app.use((req, res, next) => {
     next();
 });
 
+app.use((req, res, next) => {
+    const writeMethods = ["POST", "PUT", "PATCH", "DELETE"];
+    const isRoomAvailabilityCheck =
+        req.method === "POST" && req.path.replace(/\/+$/, "") === "/room/availability";
+
+    if (
+        process.env.READ_ONLY?.toLowerCase() === "true" &&
+        writeMethods.includes(req.method) &&
+        !isRoomAvailabilityCheck
+    ) {
+        res.status(403).json({ error: "This demo is currently read-only" });
+        return;
+    }
+
+    next();
+});
+
 app.use(express.json());
 
 

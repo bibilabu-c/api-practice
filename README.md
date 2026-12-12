@@ -2,6 +2,12 @@
 
 A learning project for a hotel management system built with React, TypeScript, Express, and PostgreSQL.
 
+## Live demo notice
+
+This is a learning demo. Data may be reset from time to time. Use fictional guest details only; do not enter real personal information.
+
+For a public demo deployment, set `READ_ONLY=true` in the API environment. Data-changing API requests will then return `403`; room availability checks remain available. Leave it unset for local development.
+
 ## Run locally
 
 Prerequisites: Node.js and a PostgreSQL database. The application initializes its tables at startup, but the database itself must already exist.
